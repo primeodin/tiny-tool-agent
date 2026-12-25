@@ -32,6 +32,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Print machine-readable answer + transcript + tool_calls",
     )
     p.add_argument(
+        "--trace",
+        action="store_true",
+        help="Number the steps in the text transcript (leaves --json unchanged).",
+    )
+    p.add_argument(
         "--max-steps",
         type=int,
         default=6,
@@ -70,10 +75,13 @@ def main(argv: list[str] | None = None) -> int:
     # Print the working transcript without the trailing Final Answer line,
     # then emit one clear Final Answer (mock-tagged when scripted).
     lines = []
+    step = 0
     for line in result.transcript.splitlines():
         if line.startswith("Final Answer:"):
             continue
-        lines.append(line)
+        if line.startswith("Thought:"):
+            step += 1
+        lines.append(f"[{step or 1}] {line}" if args.trace else line)
     print("\n".join(lines).rstrip())
     print()
     prefix = "[mock] " if result.mock else ""
