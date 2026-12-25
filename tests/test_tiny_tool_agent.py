@@ -71,6 +71,28 @@ def test_cli_mock_math(capsys):
     assert "[mock] Final Answer: 408" in out
 
 
+def test_cli_trace_groups_lines_by_step(capsys):
+    args = ["--mock", "Compute 3 + 5 then times 7"]
+    assert main(args) == 0
+    plain = capsys.readouterr().out.splitlines()
+    assert plain[0].startswith("Thought:")
+    assert plain[-1] == "[mock] Final Answer: 56"
+
+    assert main(["--trace", *args]) == 0
+    traced = capsys.readouterr().out.splitlines()
+    steps = [1, 1, 1, 2, 2, 2, 3]
+    assert traced[:-2] == [f"[{step}] {line}" for step, line in zip(steps, plain[:-2], strict=True)]
+    assert traced[-2:] == ["", "[mock] Final Answer: 56"]
+
+
+def test_cli_trace_preserves_json(capsys):
+    args = ["--mock", "--json", "What is 17 * 24?"]
+    assert main(args) == 0
+    plain = capsys.readouterr().out
+    assert main(["--trace", *args]) == 0
+    assert capsys.readouterr().out == plain
+
+
 def test_cli_json(capsys):
     code = main(["--mock", "--json", "What is 17 * 24?"])
     out = capsys.readouterr().out
